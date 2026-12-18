@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starfall Duel</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, Arial, sans-serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #2b3f8f 0%, #131c4a 45%, #070b24 100%);
+    color: #f2f4ff; min-height: 100vh; overflow-x: hidden;
+  }
+  .stars { position: fixed; inset: 0; pointer-events: none; }
+  .star { position: absolute; border-radius: 50%; background: #fff; opacity: .7; animation: twinkle 2.6s infinite ease-in-out; }
+  @keyframes twinkle { 0%,100% { opacity: .25; } 50% { opacity: .95; } }
+  .wrap { position: relative; max-width: 1080px; margin: 0 auto; padding: 18px 20px 30px; }
+  h1 {
+    text-align: center; font-size: 46px; letter-spacing: .28em; font-weight: 900;
+    background: linear-gradient(180deg, #fff6d8, #ffd166 55%, #ff9f43);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    text-shadow: 0 0 34px rgba(255, 209, 102, .25);
+  }
+  .sub { text-align: center; color: #aebfff; margin: 2px 0 14px; letter-spacing: .12em; font-size: 14px; }
+  .table {
+    background: linear-gradient(180deg, rgba(38,52,120,.55), rgba(16,22,58,.75));
+    border: 1px solid rgba(150,170,255,.35); border-radius: 26px;
+    padding: 18px 22px 22px; box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.15);
+  }
+  .side { display: flex; align-items: center; gap: 18px; }
+  .side.foe { flex-direction: row; }
+  .avatar {
+    width: 74px; height: 74px; border-radius: 50%; flex: none; display: grid; place-items: center;
+    font-size: 36px; background: radial-gradient(circle at 35% 30%, #4a5fd0, #1a2560);
+    border: 2px solid #ffd166; box-shadow: 0 0 22px rgba(255,209,102,.35);
+  }
+  .avatar.foe { border-color: #ff5d8f; box-shadow: 0 0 22px rgba(255,93,143,.35); }
+  .who { min-width: 170px; }
+  .who .name { font-weight: 800; letter-spacing: .06em; }
+  .who .title { color: #aebfff; font-size: 12px; letter-spacing: .14em; }
+  .hpbar { height: 14px; background: rgba(255,255,255,.14); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+  .hpfill { height: 100%; border-radius: 99px; transition: width .5s ease; }
+  .hpfill.me { background: linear-gradient(90deg, #37e0a0, #ffd166); }
+  .hpfill.foe { background: linear-gradient(90deg, #ff5d8f, #ff9f43); }
+  .hpnum { font-size: 30px; font-weight: 900; min-width: 86px; text-align: right; }
+  .hpnum small { font-size: 13px; color: #aebfff; font-weight: 600; }
+  .shield { color: #8fd8ff; font-weight: 800; font-size: 14px; }
+  .energy { display: flex; gap: 5px; margin-top: 6px; }
+  .pip { width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.3); }
+  .pip.on { background: radial-gradient(circle at 35% 30%, #fff3b0, #ffb703); box-shadow: 0 0 10px #ffb703; }
+  .foehand { display: flex; gap: 8px; margin-left: auto; }
+  .back {
+    width: 52px; height: 74px; border-radius: 8px; flex: none;
+    background: repeating-linear-gradient(45deg, #26347a 0 6px, #1a2560 6px 12px);
+    border: 2px solid #8fa4ff; display: grid; place-items: center; font-size: 20px; color: #ffd166;
+    box-shadow: 0 6px 14px rgba(0,0,0,.4);
+  }
+  .mid { display: flex; align-items: center; gap: 16px; margin: 16px 0 6px; }
+  .vs { font-size: 26px; font-weight: 900; color: #ffd166; letter-spacing: .1em; }
+  .log {
+    flex: 1; text-align: center; font-size: 18px; color: #e6ebff; min-height: 28px;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+    border-radius: 14px; padding: 10px 14px;
+  }
+  .turn { font-size: 13px; color: #aebfff; letter-spacing: .14em; white-space: nowrap; }
+  .hand { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 14px; }
+  .card {
+    border: 0; cursor: pointer; text-align: left; border-radius: 18px; padding: 14px 14px 12px;
+    min-height: 212px; color: #141a3d; position: relative; overflow: hidden;
+    background: linear-gradient(165deg, #ffffff 0%, #dfe7ff 70%, #c3d2ff 100%);
+    box-shadow: 0 16px 34px rgba(0,0,0,.45); transition: transform .16s ease, box-shadow .16s ease;
+    font-family: inherit;
+  }
+  .card:hover:not(:disabled) { transform: translateY(-10px) rotate(-1deg); box-shadow: 0 26px 44px rgba(0,0,0,.55); }
+  .card:disabled { opacity: .45; cursor: not-allowed; }
+  .card.atk { background: linear-gradient(165deg, #fff5f5, #ffd9e2 70%, #ffb3c8); }
+  .card.def { background: linear-gradient(165deg, #f2fbff, #cdeffd 70%, #a5dcff); }
+  .card.heal { background: linear-gradient(165deg, #f4fff8, #d2f7df 70%, #a9ecc0); }
+  .card.star { background: linear-gradient(165deg, #fffbe8, #ffe9a8 70%, #ffd166); }
+  .cost {
+    position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff3b0, #ffb703); color: #5c3d00;
+    display: grid; place-items: center; font-weight: 900; font-size: 17px;
+    border: 2px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,.25);
+  }
+  .icon { font-size: 44px; line-height: 1.1; }
+  .cname { font-weight: 900; font-size: 18px; margin: 6px 0 2px; }
+  .ctype { font-size: 11px; letter-spacing: .18em; color: #5a67a8; font-weight: 800; }
+  .ctext { font-size: 14px; color: #2c3566; margin-top: 8px; line-height: 1.45; }
+  .cval { position: absolute; bottom: 10px; left: 14px; font-size: 24px; font-weight: 900; }
+  .controls { display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
+  button.big {
+    font-family: inherit; font-size: 17px; font-weight: 900; letter-spacing: .08em; cursor: pointer;
+    border: 0; border-radius: 99px; padding: 13px 34px; color: #3a2700;
+    background: linear-gradient(180deg, #ffe9a8, #ffb703); box-shadow: 0 10px 26px rgba(255,183,3,.35);
+    transition: transform .15s ease;
+  }
+  button.big:hover:not(:disabled) { transform: translateY(-2px); }
+  button.big:disabled { opacity: .45; cursor: not-allowed; }
+  button.ghost {
+    font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer; border-radius: 99px;
+    padding: 12px 26px; color: #dbe4ff; background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.3);
+  }
+  .overlay {
+    position: fixed; inset: 0; display: none; place-items: center; z-index: 5;
+    background: rgba(4,6,20,.72); backdrop-filter: blur(3px);
+  }
+  .overlay.show { display: grid; }
+  .panel {
+    text-align: center; padding: 44px 64px; border-radius: 28px; max-width: 640px;
+    background: linear-gradient(180deg, rgba(43,63,143,.92), rgba(16,22,58,.96));
+    border: 1px solid rgba(255,209,102,.5); box-shadow: 0 40px 100px rgba(0,0,0,.7);
+  }
+  .panel .big-icon { font-size: 76px; }
+  .panel h2 { font-size: 44px; letter-spacing: .14em; margin: 8px 0; }
+  .panel p { color: #c6d2ff; font-size: 17px; line-height: 1.6; margin-bottom: 22px; }
+  .rules { display: flex; gap: 14px; justify-content: center; margin: 18px 0 24px; }
+  .rule {
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16);
+    border-radius: 16px; padding: 14px 16px; width: 168px; font-size: 13px; color: #dbe4ff; line-height: 1.5;
+  }
+  .rule b { display: block; font-size: 22px; margin-bottom: 4px; }
+  .shake { animation: shake .4s ease; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+  .floatdmg {
+    position: fixed; z-index: 6; font-weight: 900; font-size: 34px; pointer-events: none;
+    animation: floatup 1s ease forwards; text-shadow: 0 3px 10px rgba(0,0,0,.6);
+  }
+  @keyframes floatup { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-64px); } }
+</style>
+</head>
+<body>
+<div class="stars" id="stars"></div>
+<div class="wrap">
+  <h1>STARFALL DUEL</h1>
+  <div class="sub">A CARD DUEL UNDER FALLING STARS</div>
+  <div class="table" id="table">
+    <div class="side foe">
+      <div class="avatar foe" id="foeAvatar">🦉</div>
+      <div class="who">
+        <div class="name">NOCTIS, THE OWL WARDEN</div>
+        <div class="title">KEEPER OF THE NIGHT SKY</div>
+        <div class="hpbar"><div class="hpfill foe" id="foeHpFill" style="width:100%"></div></div>
+        <div class="shield" id="foeShield"></div>
+      </div>
+      <div class="hpnum"><span id="foeHp">60</span><small> / 60 HP</small></div>
+      <div class="foehand" id="foeHand"></div>
+    </div>
+    <div class="mid">
+      <div class="vs">VS</div>
+      <div class="log" id="log">The stars are watching. Play a card.</div>
+      <div class="turn" id="turn">TURN 1</div>
+    </div>
+    <div class="side">
+      <div class="avatar">🧑‍🚀</div>
+      <div class="who">
+        <div class="name">YOU, STARFALL DUELIST</div>
+        <div class="title">CHALLENGER OF THE OWL</div>
+        <div class="hpbar"><div class="hpfill me" id="myHpFill" style="width:100%"></div></div>
+        <div class="energy" id="energy"></div>
+      </div>
+      <div class="hpnum"><span id="myHp">60</span><small> / 60 HP</small></div>
+      <div class="shield" id="myShield"></div>
+    </div>
+    <div class="hand" id="hand"></div>
+    <div class="controls">
+      <button class="big" id="endTurn">END TURN ⏭</button>
+      <button class="ghost" id="restart">↻ NEW DUEL</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <div class="big-icon" id="ovIcon">🌠</div>
+    <h2 id="ovTitle">STARFALL DUEL</h2>
+    <p id="ovText"></p>
+    <div class="rules" id="ovRules">
+      <div class="rule"><b>🃏</b>Play cards with star energy. You gain 3 energy each turn.</div>
+      <div class="rule"><b>⚔️</b>Strike Noctis, raise shields, heal, and draw extra cards.</div>
+      <div class="rule"><b>🦉</b>Noctis strikes back after your turn. First to 0 HP falls.</div>
+    </div>
+    <button class="big" id="ovBtn">▶ START DUEL</button>
+  </div>
+</div>
+<script>
+"use strict";
+// ---------- card pool: name, icon, type, cost, value, text, effect ----------
+const POOL = [
+  { name: "Meteor Jab",    icon: "☄️", type: "ATTACK",  cls: "atk",  cost: 1, val: 7,  text: "Deal 7 damage.", fx: "dmg" },
+  { name: "Comet Slash",   icon: "🌠", type: "ATTACK",  cls: "atk",  cost: 2, val: 13, text: "Deal 13 damage.", fx: "dmg" },
+  { name: "Supernova",     icon: "💥", type: "ATTACK",  cls: "star", cost: 3, val: 21, text: "Deal 21 damage. The sky itself falls.", fx: "dmg" },
+  { name: "Starlight Bolt",icon: "⚡", type: "ATTACK",  cls: "atk",  cost: 1, val: 5,  text: "Deal 5 damage and draw a card.", fx: "dmgdraw" },
+  { name: "Aegis of Dawn", icon: "🛡️", type: "DEFENSE", cls: "def",  cost: 1, val: 9,  text: "Gain 9 shield.", fx: "shield" },
+  { name: "Moonwall",      icon: "🌙", type: "DEFENSE", cls: "def",  cost: 2, val: 16, text: "Gain 16 shield.", fx: "shield" },
+  { name: "Nebula Mend",   icon: "💚", type: "HEAL",    cls: "heal", cost: 2, val: 12, text: "Restore 12 HP.", fx: "heal" },
+  { name: "Phoenix Feather",icon:"🪶", type: "HEAL",    cls: "heal", cost: 1, val: 6,  text: "Restore 6 HP and draw a card.", fx: "healdraw" },
+  { name: "Astral Insight",icon: "🔭", type: "SKILL",   cls: "star", cost: 1, val: 2,  text: "Draw 2 cards.", fx: "draw" },
+  { name: "Gravity Well",  icon: "🕳️", type: "SKILL",   cls: "def",  cost: 2, val: 8,  text: "Deal 8 damage and gain 8 shield.", fx: "dmgshield" },
+  { name: "Twin Meteors",  icon: "✨", type: "ATTACK",  cls: "atk",  cost: 2, val: 16, text: "Deal 8 damage twice.", fx: "dmg2" },
+  { name: "Constellation", icon: "♈", type: "SKILL",   cls: "star", cost: 3, val: 3,  text: "Gain 2 energy and draw a card.", fx: "energydraw" },
+];
+const MAXHP = 60;
+let S = null;
+
+function freshState() {
+  return {
+    myHp: MAXHP, foeHp: MAXHP, myShield: 0, foeShield: 0,
+    energy: 3, maxEnergy: 3, turn: 1, foeCards: 5,
+    hand: [], over: false, busy: false,
+  };
+}
+function drawCard() {
+  return POOL[Math.floor(Math.random() * POOL.length)];
+}
+function dealHand(n) {
+  S.hand = [];
+  for (let i = 0; i < n; i++) S.hand.push(drawCard());
+}
+const $ = (id) => document.getElementById(id);
+
+function makeStars() {
+  const box = $("stars");
+  for (let i = 0; i < 130; i++) {
+    const s = document.createElement("div");
+    s.className = "star";
+    const size = Math.random() * 2.4 + 0.8;
+    s.style.width = size + "px";
+    s.style.height = size + "px";
+    s.style.left = Math.random() * 100 + "%";
+    s.style.top = Math.random() * 100 + "%";
+    s.style.animationDelay = (Math.random() * 2.6) + "s";
+    box.appendChild(s);
+  }
+}
+
+function render() {
+  $("myHp").textContent = Math.max(0, S.myHp);
+  $("foeHp").textContent = Math.max(0, S.foeHp);
+  $("myHpFill").style.width = Math.max(0, S.myHp / MAXHP * 100) + "%";
+  $("foeHpFill").style.width = Math.max(0, S.foeHp / MAXHP * 100) + "%";
+  $("myShield").textContent = S.myShield > 0 ? "🛡️ " + S.myShield : "";
+  $("foeShield").textContent = S.foeShield > 0 ? "🛡️ " + S.foeShield : "";
+  $("turn").textContent = "TURN " + S.turn;
+  const en = $("energy");
+  en.innerHTML = "";
+  for (let i = 0; i < Math.max(S.maxEnergy, S.energy); i++) {
+    const p = document.createElement("div");
+    p.className = "pip" + (i < S.energy ? " on" : "");
+    en.appendChild(p);
+  }
+  const fh = $("foeHand");
+  fh.innerHTML = "";
+  for (let i = 0; i < S.foeCards; i++) {
+    const b = document.createElement("div");
+    b.className = "back";
+    b.textContent = "★";
+    fh.appendChild(b);
+  }
+  const hand = $("hand");
+  hand.innerHTML = "";
+  S.hand.forEach((c, idx) => {
+    const el = document.createElement("button");
+    el.className = "card " + c.cls;
+    el.disabled = S.over || S.busy || c.cost > S.energy;
+    el.innerHTML =
+      '<div class="cost">' + c.cost + "</div>" +
+      '<div class="icon">' + c.icon + "</div>" +
+      '<div class="cname">' + c.name + "</div>" +
+      '<div class="ctype">' + c.type + " · COST " + c.cost + "</div>" +
+      '<div class="ctext">' + c.text + "</div>" +
+      '<div class="cval">' + c.val + "</div>";
+    el.onclick = () => playCard(idx);
+    hand.appendChild(el);
+  });
+  $("endTurn").disabled = S.over || S.busy;
+}
+function log(msg) { $("log").textContent = msg; }
+function floatText(anchorId, text, color) {
+  const a = $(anchorId).getBoundingClientRect();
+  const el = document.createElement("div");
+  el.className = "floatdmg";
+  el.textContent = text;
+  el.style.color = color;
+  el.style.left = (a.left + a.width / 2 - 30) + "px";
+  el.style.top = (a.top - 10) + "px";
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+function hurtFoe(amount) {
+  const blocked = Math.min(S.foeShield, amount);
+  S.foeShield -= blocked;
+  const dealt = amount - blocked;
+  S.foeHp -= dealt;
+  floatText("foeAvatar", "-" + dealt, "#ff8fab");
+  $("table").classList.remove("shake");
+  void $("table").offsetWidth;
+  $("table").classList.add("shake");
+  return dealt;
+}
+function hurtMe(amount) {
+  const blocked = Math.min(S.myShield, amount);
+  S.myShield -= blocked;
+  const dealt = amount - blocked;
+  S.myHp -= dealt;
+  floatText("myHp", "-" + dealt, "#ffd166");
+  return dealt;
+}
+
+let audioCtx = null;
+function blip(freq, dur, type) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type || "sine";
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start();
+    o.stop(audioCtx.currentTime + dur);
+  } catch (e) { /* sound is optional */ }
+}
+function cardSound(c) {
+  if (c.cls === "atk" || c.fx === "dmg2") { blip(220, 0.18, "sawtooth"); setTimeout(() => blip(140, 0.22, "sawtooth"), 70); }
+  else if (c.cls === "def") blip(520, 0.25, "triangle");
+  else if (c.cls === "heal") { blip(660, 0.2, "sine"); setTimeout(() => blip(880, 0.3, "sine"), 110); }
+  else { blip(990, 0.18, "sine"); setTimeout(() => blip(1320, 0.24, "sine"), 90); }
+}
+
+function playCard(idx) {
+  if (S.over || S.busy) return;
+  const c = S.hand[idx];
+  if (!c || c.cost > S.energy) return;
+  cardSound(c);
+  S.energy -= c.cost;
+  S.hand.splice(idx, 1);
+  let msg = "";
+  if (c.fx === "dmg") msg = c.icon + " " + c.name + " hits Noctis for " + hurtFoe(c.val) + "!";
+  else if (c.fx === "dmg2") { const a = hurtFoe(8); const b = hurtFoe(8); msg = c.icon + " Twin Meteors hit for " + a + " and " + b + "!"; }
+  else if (c.fx === "dmgdraw") { msg = c.icon + " " + c.name + " hits for " + hurtFoe(c.val) + ". You draw a card."; S.hand.push(drawCard()); }
+  else if (c.fx === "shield") { S.myShield += c.val; msg = c.icon + " " + c.name + ": +" + c.val + " shield."; }
+  else if (c.fx === "heal") { const h = Math.min(MAXHP - S.myHp, c.val); S.myHp += h; msg = c.icon + " " + c.name + " restores " + h + " HP."; floatText("myHp", "+" + h, "#37e0a0"); }
+  else if (c.fx === "healdraw") { const h = Math.min(MAXHP - S.myHp, c.val); S.myHp += h; S.hand.push(drawCard()); msg = c.icon + " " + c.name + " restores " + h + " HP. You draw a card."; }
+  else if (c.fx === "draw") { S.hand.push(drawCard(), drawCard()); msg = c.icon + " Astral Insight: you draw 2 cards."; }
+  else if (c.fx === "dmgshield") { const d = hurtFoe(c.val); S.myShield += c.val; msg = c.icon + " Gravity Well hits for " + d + " and shields you for " + c.val + "."; }
+  else if (c.fx === "energydraw") { S.energy += 2; S.hand.push(drawCard()); msg = c.icon + " Constellation aligns: +2 energy, draw a card."; }
+  log(msg);
+  render();
+  checkEnd();
+}
+
+function foeTurn() {
+  if (S.over) return;
+  S.busy = true;
+  render();
+  log("🦉 Noctis spreads his wings…");
+  setTimeout(() => {
+    const roll = Math.random();
+    const ramp = Math.min(6, Math.floor(S.turn / 2));
+    if (roll < 0.55) {
+      const dmg = 6 + Math.floor(Math.random() * 7) + ramp;
+      log("🦉 Noctis dives with Talon of Night for " + hurtMe(dmg) + " damage!");
+    } else if (roll < 0.75) {
+      const sh = 8 + Math.floor(Math.random() * 6);
+      S.foeShield += sh;
+      log("🦉 Noctis folds his wings: +" + sh + " shield.");
+    } else if (roll < 0.9 && S.foeHp < MAXHP - 10) {
+      const h = Math.min(MAXHP - S.foeHp, 9);
+      S.foeHp += h;
+      log("🦉 Noctis drinks moonlight and restores " + h + " HP.");
+      floatText("foeAvatar", "+" + h, "#37e0a0");
+    } else {
+      const dmg = 4 + Math.floor(Math.random() * 5) + ramp;
+      const sh = 6;
+      S.foeShield += sh;
+      log("🦉 Owl screech hits for " + hurtMe(dmg) + " and Noctis gains " + sh + " shield.");
+    }
+    S.foeCards = 4 + Math.floor(Math.random() * 3);
+    S.busy = false;
+    S.turn += 1;
+    S.energy = S.maxEnergy;
+    while (S.hand.length < 5) S.hand.push(drawCard());
+    render();
+    checkEnd();
+  }, 850);
+}
+
+function checkEnd() {
+  if (S.foeHp <= 0) { S.over = true; showOverlay("win"); }
+  else if (S.myHp <= 0) { S.over = true; showOverlay("loss"); }
+  render();
+}
+function showOverlay(kind) {
+  const ov = $("overlay");
+  $("ovRules").style.display = kind === "title" ? "flex" : "none";
+  if (kind === "title") {
+    $("ovIcon").textContent = "🌠";
+    $("ovTitle").textContent = "STARFALL DUEL";
+    $("ovText").textContent = "Noctis, the Owl Warden, guards the falling stars. Duel him with a deck of meteors, moonwalls and supernovae. Both duelists start at 60 HP.";
+    $("ovBtn").textContent = "▶ START DUEL";
+  } else if (kind === "win") {
+    $("ovIcon").textContent = "🏆";
+    $("ovTitle").textContent = "VICTORY!";
+    $("ovText").textContent = "Noctis bows his great head. The falling stars are yours, Starfall Duelist — won in " + S.turn + " turns with " + Math.max(0, S.myHp) + " HP to spare.";
+    $("ovBtn").textContent = "↻ DUEL AGAIN";
+  } else {
+    $("ovIcon").textContent = "🦉";
+    $("ovTitle").textContent = "DEFEAT";
+    $("ovText").textContent = "The Owl Warden keeps the night sky… this time. Shuffle the stars and challenge him again.";
+    $("ovBtn").textContent = "↻ TRY AGAIN";
+  }
+  ov.classList.add("show");
+}
+function startDuel() {
+  S = freshState();
+  dealHand(5);
+  $("overlay").classList.remove("show");
+  log("The stars are watching. Play a card.");
+  render();
+}
+
+// ---------- boot, keyboard, and screenshot states ----------
+makeStars();
+S = freshState();
+dealHand(5);
+render();
+$("endTurn").onclick = () => { if (!S.over && !S.busy) foeTurn(); };
+$("restart").onclick = startDuel;
+$("ovBtn").onclick = startDuel;
+document.addEventListener("keydown", (e) => {
+  if ($("overlay").classList.contains("show")) {
+    if (e.key === "Enter" || e.key === " ") startDuel();
+    return;
+  }
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= S.hand.length) playCard(n - 1);
+  else if (e.key === "Enter" || e.key === "e") { if (!S.over && !S.busy) foeTurn(); }
+});
+
+// ?shot=title|play|win|loss renders a representative state for screenshots.
+const shot = new URLSearchParams(location.search).get("shot");
+if (shot === "title") {
+  showOverlay("title");
+} else if (shot === "play") {
+  S.myHp = 44; S.foeHp = 37; S.myShield = 9; S.foeShield = 6;
+  S.energy = 2; S.turn = 4; S.foeCards = 5;
+  S.hand = [POOL[2], POOL[0], POOL[5], POOL[6], POOL[3]];
+  log("☄️ Meteor Jab hits Noctis for 7! Your move, Duelist.");
+  render();
+} else if (shot === "win") {
+  S.myHp = 23; S.foeHp = 0; S.turn = 7;
+  S.hand = [POOL[1], POOL[4], POOL[8]];
+  render();
+  showOverlay("win");
+} else if (shot === "loss") {
+  S.myHp = 0; S.foeHp = 18; S.turn = 8;
+  S.hand = [POOL[0], POOL[6]];
+  render();
+  showOverlay("loss");
+} else {
+  showOverlay("title");
+}
+</script>
+</body>
+</html>
